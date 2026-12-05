@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#141a3c">
+<meta name="robots" content="noindex">
+<title>놓치면 지각</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #141a3c; color: #e8edf2;
+               font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+  /* 앱(Apps Script)을 화면 가득 띄움. 다 열리기 전엔 숨겨서 하얀 화면이 번쩍이지 않게 */
+  #app { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; opacity: 0; transition: opacity .25s ease-out; background: #141a3c; }
+  #app.ready { opacity: 1; }
+  #wait { position: fixed; inset: 0; display: grid; place-items: center; align-content: center; gap: 10px; text-align: center; }
+  #wait b { font-size: 28px; font-weight: 900; letter-spacing: -0.02em; color: #e53935; background: #fff; border: 3px solid #e53935; border-radius: 8px; padding: 2px 12px; rotate: -6deg; }
+  #wait p { margin: 0; font-size: 13px; color: #a3afbb; }
+  /* 처음 한 번: 앱 주소 넣기 (이 페이지 코드에는 주소를 적지 않아서 남이 내 API 사용량을 못 씀) */
+  #setup { position: fixed; inset: 0; display: grid; place-items: center; padding: 20px; background: #141a3c; }
+  #setup form { width: 100%; max-width: 420px; display: grid; gap: 10px; }
+  #setup h1 { margin: 0 0 4px; font-size: 20px; }
+  #setup p { margin: 0; font-size: 14px; line-height: 1.5; color: #c3ccd6; }
+  #setup label { font-size: 14px; font-weight: 700; }
+  #setup input { font: inherit; font-size: 16px; padding: 12px; border-radius: 10px; border: 1.5px solid #3a4560; background: #1d2450; color: #fff; min-width: 0; }
+  #setup button { font: inherit; font-size: 16px; font-weight: 800; min-height: 48px; border: 0; border-radius: 12px; background: #5ff0d2; color: #10213a; cursor: pointer; }
+  #setup .err { color: #ff8a80; min-height: 1.4em; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div id="wait" aria-hidden="true"><b>놓치면 지각</b><p>여는 중…</p></div>
+<iframe id="app" title="놓치면 지각" allow="geolocation; autoplay; fullscreen; screen-wake-lock" hidden></iframe>
+
+<div id="setup" hidden>
+  <form id="f">
+    <h1>앱 주소 넣기</h1>
+    <p>Apps Script에서 <b>배포 → 배포 관리</b>에 있는 웹 앱 주소(…/exec)를 붙여 넣어 주세요. 이 휴대폰에만 저장돼요.</p>
+    <label for="url">웹 앱 주소</label>
+    <input id="url" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec" required>
+    <p class="err" id="err" role="alert"></p>
+    <button type="submit">저장하고 열기</button>
+  </form>
+</div>
+
+<script>
+(function () {
+  var KEY = 'cm:exec-url';
+  var ok = function (u) { return /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec(\?.*)?$/.test(u || ''); };
+  // ?app=주소 로 열면 저장 (예: 홈 화면 바로가기 만들 때 한 번)
+  var q = new URLSearchParams(location.search).get('app');
+  if (ok(q)) { try { localStorage.setItem(KEY, q); } catch (e) {} history.replaceState(null, '', location.pathname); }
+  var url = null;
+  try { url = localStorage.getItem(KEY); } catch (e) {}
+  // ?reset 으로 열면 주소 다시 넣기
+  if (/[?&]reset\b/.test(location.search)) { url = null; try { localStorage.removeItem(KEY); } catch (e) {} }
+
+  var app = document.getElementById('app'), wait = document.getElementById('wait');
+  function open(u) {
+    document.getElementById('setup').hidden = true;
+    app.hidden = false;
+    app.onload = function () { app.classList.add('ready'); setTimeout(function () { wait.hidden = true; }, 300); };
+    app.src = u;
+  }
+  if (ok(url)) return open(url);
+
+  wait.hidden = true;
+  document.getElementById('setup').hidden = false;
+  document.getElementById('f').onsubmit = function (e) {
+    e.preventDefault();
+    var u = document.getElementById('url').value.trim();
+    if (!ok(u)) { document.getElementById('err').textContent = '주소가 …/macros/s/…/exec 모양이 아니에요. 배포 관리의 "웹 앱" 주소를 다시 복사해 주세요.'; document.getElementById('url').focus(); return; }
+    try { localStorage.setItem(KEY, u); } catch (e2) {}
+    wait.hidden = false;
+    open(u);
+  };
+})();
+</script>
+</body>
+</html>
